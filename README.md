@@ -218,6 +218,13 @@ The project exposes an MCP server with the following capabilities:
 
 The MCP server is available through the application's `/mcp` endpoint. The project also provides an STDIO entry point.
 
+## System Architecture
+
+The following diagram illustrates the architecture of the AI Sales Agent,
+including FastAPI, PostgreSQL, Gemini, RAG, and MCP integration.
+
+[Architecture diagram](docs/architecture.md)
+
 ## Future Improvements
 
 - Expanded integration and end-to-end testing.
