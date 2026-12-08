@@ -1,0 +1,40 @@
+[project]
+name = "ai-sales-agent"
+version = "0.1.0"
+description = "AI-powered sales assistant with Gemini, RAG, PostgreSQL, and MCP"
+readme = "README.md"
+authors = [
+    { name = "Jahanara Akter", email = "jahan2572002@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi[standard]>=0.143.0",
+    "google-genai>=3.1.0",
+    "httpx>=0.28.1",
+    "mcp>=1.0.0,<2.0.0",
+    "pgvector>=0.5.1",
+    "pwdlib[argon2]>=0.4.2",
+    "pydantic-settings>=2.15.0",
+    "pyjwt>=2.15.1",
+    "sqlalchemy[asyncio]>=2.1.6",
+]
+
+[project.scripts]
+ai-sales-agent = "ai_sales_agent:main"
+ai-sales-agent-mcp = "ai_sales_agent.mcp_stdio:main"
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+]
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
