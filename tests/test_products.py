@@ -1,4 +1,4 @@
-
+﻿
 from datetime import datetime, timezone
 from uuid import uuid4
 from fastapi import HTTPException
@@ -32,7 +32,7 @@ def test_admin_can_create_product(client, fake_product_service):
     fake_product_service.create_product.return_value = fake_product
 
     response = client.post(
-        "/products",
+        "/api/v1/products",
         json={
             "name": "Dell Inspiron 15",
             "slug": "dell-inspiron-15",
@@ -54,7 +54,7 @@ def test_admin_can_create_product(client, fake_product_service):
 
 def test_create_product_with_invalid_data(client, fake_product_service):
     response = client.post(
-        "/products",
+        "/api/v1/products",
         json={
             "name": "D",  # Minimum 2 characters required
             "slug": "Invalid Slug",  # Invalid slug format
@@ -67,7 +67,7 @@ def test_create_product_with_invalid_data(client, fake_product_service):
 
     assert response.status_code == 422
 
-    # Invalid input হলে service call হওয়ার কথা নয়
+    # Invalid input à¦¹à¦²à§‡ service call à¦¹à¦“à§Ÿà¦¾à¦° à¦•à¦¥à¦¾ à¦¨à§Ÿ
     fake_product_service.create_product.assert_not_awaited()
 
 
@@ -80,7 +80,7 @@ def test_create_product_with_duplicate_slug(client, fake_product_service):
     )
 
     response = client.post(
-        "/products",
+        "/api/v1/products",
         json={
             "name": "Dell Inspiron 15",
             "slug": "dell-inspiron-15",
@@ -127,7 +127,7 @@ def test_admin_can_get_product_list(client, fake_product_service):
         "pages": 1,
     }
 
-    response = client.get("/products?page=1&limit=10")
+    response = client.get("/api/v1/products?page=1&limit=10")
 
     assert response.status_code == 200
 
@@ -170,7 +170,7 @@ def test_admin_can_get_product_details(client, fake_product_service):
 
     fake_product_service.get_product.return_value = fake_product
 
-    response = client.get(f"/products/{product_id}")
+    response = client.get(f"/api/v1/products/{product_id}")
 
     assert response.status_code == 200
 
@@ -189,7 +189,7 @@ def test_get_product_not_found(client, fake_product_service):
         "Product", str(product_id)
     )
 
-    response = client.get(f"/products/{product_id}")
+    response = client.get(f"/api/v1/products/{product_id}")
 
     assert response.status_code == 404
 
@@ -223,7 +223,7 @@ def test_admin_can_update_product(client, fake_product_service):
     fake_product_service.update_product.return_value = updated_product
 
     response = client.patch(
-        f"/products/{product_id}",
+        f"/api/v1/products/{product_id}",
         json={
             "name": "Dell Inspiron 16",
             "price": "80000.00",
@@ -248,7 +248,7 @@ def test_update_product_not_found(client, fake_product_service):
     )
 
     response = client.patch(
-        f"/products/{product_id}",
+        f"/api/v1/products/{product_id}",
         json={"name": "Updated Product"},
     )
 
@@ -258,7 +258,7 @@ def test_update_product_not_found(client, fake_product_service):
 def test_admin_can_delete_product(client, fake_product_service):
     product_id = uuid4()
 
-    response = client.delete(f"/products/{product_id}")
+    response = client.delete(f"/api/v1/products/{product_id}")
 
     assert response.status_code == 204
     assert response.content == b""
@@ -273,14 +273,15 @@ def test_delete_product_not_found(client, fake_product_service):
         "Product", str(product_id)
     )
 
-    response = client.delete(f"/products/{product_id}")
+    response = client.delete(f"/api/v1/products/{product_id}")
 
     assert response.status_code == 404
 
 
 def test_get_product_with_invalid_uuid(client, fake_product_service):
-    response = client.get("/products/invalid-uuid")
+    response = client.get("/api/v1/products/invalid-uuid")
 
     assert response.status_code == 422
 
     fake_product_service.get_product.assert_not_awaited()
+

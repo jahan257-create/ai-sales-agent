@@ -2,7 +2,7 @@
 import uuid
 from typing import Literal
 
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, Integer
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -25,6 +25,11 @@ class Message(TimestampMixin, Base):
         index=True,
     )
 
+    sequence_number: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
     role: Mapped[Literal["user", "assistant"]] = mapped_column(
         String(20),
         nullable=False,
@@ -36,5 +41,5 @@ class Message(TimestampMixin, Base):
     )
 
     conversation: Mapped["Conversation"] = relationship(
-        back_populates="messages",
+        back_populates="messages"
     )

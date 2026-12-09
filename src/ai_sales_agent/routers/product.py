@@ -16,7 +16,7 @@ from ai_sales_agent.core.exceptions.errors import (
     NotFoundError,
     ConflictError,
 )
-
+from ai_sales_agent.auth.dependencies import  CurrentUserDep
 
 router = APIRouter(
     prefix="/products",
@@ -56,7 +56,7 @@ async def create_product(
 async def get_all_products(
     filters: ProductFiltersDep,
     service: ProductServiceDep,
-    current_user: AdminDep,
+    current_user:CurrentUserDep,
 ):
     return await service.get_all_products(filters)
 
@@ -67,7 +67,7 @@ async def get_all_products(
 async def get_product(
     product_id: UUID,
     service: ProductServiceDep,
-    current_user: AdminDep,
+    current_user: CurrentUserDep,
 ):
     try:
         return await service.get_product(product_id)

@@ -34,7 +34,7 @@ app = FastAPI(
 register_exception_handlers(app)
 
 # Register product routes
-app.include_router(product_router)
+app.include_router(product_router, prefix="/api/v1")
 
 app.include_router(
     chat_router,

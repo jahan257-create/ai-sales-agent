@@ -8,6 +8,7 @@ from ai_sales_agent.shemas.auth import (
     TokenResponse,
     UserResponse,
 )
+from ai_sales_agent.auth.dependencies import CurrentUserDep
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -60,3 +61,14 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(error),
         ) from error
+@router.get("/me", response_model=UserResponse)
+async def get_current_user_profile(
+    user: CurrentUserDep,
+):
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        role_id=user.role_id,
+    )
+
