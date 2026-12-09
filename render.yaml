@@ -1,0 +1,44 @@
+﻿services:
+  - type: web
+    name: ai-sales-agent-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /docs
+
+    dockerCommand: >-
+      sh -c "uv run alembic upgrade head && exec uv run uvicorn ai_sales_agent.main:app --host 0.0.0.0 --port ${PORT:-10000}"
+
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-sales-agent-db
+          property: connectionString
+
+      - key: GEMINI_API_KEY
+        sync: false
+
+      - key: LLM_MODEL
+        value: gemini-2.5-flash
+
+      - key: JWT_SECRET_KEY
+        generateValue: true
+
+      - key: JWT_ALGORITHM
+        value: HS256
+
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "30"
+
+      - key: DEBUG
+        value: "false"
+
+databases:
+  - name: ai-sales-agent-db
+    databaseName: sales_agent
+    user: sales_agent
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
