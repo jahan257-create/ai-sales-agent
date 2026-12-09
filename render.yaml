@@ -9,8 +9,7 @@ services:
     dockerContext: .
     healthCheckPath: /docs
 
-    dockerCommand: >-
-      sh -c 'uv run alembic upgrade head && exec uv run uvicorn ai_sales_agent.main:app --host 0.0.0.0 --port ${PORT:-10000}'
+
 
     envVars:
       - key: DATABASE_URL
