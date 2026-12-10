@@ -28,12 +28,26 @@ def make_product(name="iPhone 16"):
 def mock_catalog(monkeypatch):
     session = MagicMock()
 
+    # Mock asynchronous SQLAlchemy query results.
+    count_result = MagicMock()
+    count_result.scalar_one.return_value = 1
+
+    products_result = MagicMock()
+    products_result.scalars.return_value.all.return_value = [
+        make_product()
+    ]
+
+    session.execute = AsyncMock(
+        side_effect=[count_result, products_result]
+    )
+
     session_context = MagicMock()
     session_context.__aenter__ = AsyncMock(return_value=session)
     session_context.__aexit__ = AsyncMock(return_value=None)
 
     session_factory = MagicMock(return_value=session_context)
 
+    # Keep service mocks for availability and catalog tests.
     service = MagicMock()
     service.get_all_products = AsyncMock(
         return_value={
@@ -64,6 +78,7 @@ def mock_catalog(monkeypatch):
     )
 
     return {
+        "session": session,
         "service": service,
         "session_factory": session_factory,
         "repository_class": repository_class,
@@ -99,13 +114,8 @@ async def test_search_products_success(mock_catalog):
     assert result["total"] == 1
     assert result["items"][0]["name"] == "iPhone 16"
 
-    deps["service"].get_all_products.assert_awaited_once()
-
-    filters = deps["service"].get_all_products.await_args.args[0]
-
-    assert filters.search == "iPhone"
-    assert filters.min_stock == 1
-    assert filters.limit == 5
+    # Search executes one count query and one product query.
+    assert deps["session"].execute.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -173,8 +183,6 @@ async def test_check_product_availability_not_found(mock_catalog):
 
 @pytest.mark.asyncio
 async def test_product_catalog_resource(mock_catalog):
-    deps = mock_catalog
-
     result = await mcp_server.product_catalog()
 
     catalog = json.loads(result)

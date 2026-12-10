@@ -2,7 +2,9 @@
 import json
 from decimal import Decimal
 from typing import Any
+from sqlalchemy import String, cast, func, or_, select
 
+from ai_sales_agent.db.product import Product
 from mcp.server.fastmcp import FastMCP
 
 from ai_sales_agent.db.session import AsyncSessionLocal
@@ -37,6 +39,7 @@ def serialize_product(product: Any) -> dict:
     }
 
 
+
 @mcp.tool()
 async def search_products(
     query: str | None = None,
@@ -47,57 +50,119 @@ async def search_products(
     limit: int = 10,
 ) -> dict:
     """
-    Search active products using name, brand, category and price.
-
+    Search active products by name, brand, slug,
+    category, specifications and price range.
     """
 
     if not 1 <= limit <= 100:
         return {"error": "Limit must be between 1 and 100."}
 
+    # Validate category.
     try:
-        selected_category = (
-            Category(category) if category else None
-        )
+        selected_category = Category(category) if category else None
     except ValueError:
         return {"error": f"Invalid product category: {category}"}
 
+    # Convert prices safely.
+    min_price_value = (
+        Decimal(str(min_price)) if min_price is not None else None
+    )
+    max_price_value = (
+        Decimal(str(max_price)) if max_price is not None else None
+    )
+
     if (
-        min_price is not None
-        and max_price is not None
-        and min_price > max_price
+        min_price_value is not None
+        and min_price_value < 0
+    ):
+        return {"error": "min_price cannot be negative."}
+
+    if (
+        max_price_value is not None
+        and max_price_value < 0
+    ):
+        return {"error": "max_price cannot be negative."}
+
+    if (
+        min_price_value is not None
+        and max_price_value is not None
+        and min_price_value > max_price_value
     ):
         return {"error": "min_price cannot exceed max_price."}
 
-    filters = ProductFilters(
-        search=query,
-        category=selected_category,
-        min_price=(
-            Decimal(str(min_price))
-            if min_price is not None else None
-        ),
-        max_price=(
-            Decimal(str(max_price))
-            if max_price is not None else None
-        ),
-        min_stock=1 if in_stock_only else None,
-        page=1,
-        limit=limit,
-    )
+    # Build MCP-specific database filters.
+    conditions = [Product.is_active.is_(True)]
+
+    # Search name, brand, slug, category and specifications.
+    search_value = query.strip() if query else ""
+
+    if search_value:
+        search_term = f"%{search_value}%"
+
+        conditions.append(
+            or_(
+                Product.name.ilike(search_term),
+                Product.brand.ilike(search_term),
+                Product.slug.ilike(search_term),
+                cast(Product.category, String).ilike(search_term),
+                cast(Product.specs, String).ilike(search_term),
+            )
+        )
+
+    # Apply exact category filter.
+    if selected_category is not None:
+        conditions.append(
+            Product.category == selected_category
+        )
+
+    # Apply price filters.
+    if min_price_value is not None:
+        conditions.append(
+            Product.price >= min_price_value
+        )
+
+    if max_price_value is not None:
+        conditions.append(
+            Product.price <= max_price_value
+        )
+
+    # Apply stock filter only when requested.
+    if in_stock_only:
+        conditions.append(Product.stock >= 1)
 
     async with AsyncSessionLocal() as session:
-        repository = ProductRepository(session)
-        service = ProductService(repository)
 
-        result = await service.get_all_products(filters)
+        # Count matching products.
+        count_statement = (
+            select(func.count())
+            .select_from(Product)
+            .where(*conditions)
+        )
+
+        count_result = await session.execute(count_statement)
+        total = count_result.scalar_one()
+
+        # Retrieve matching products.
+        statement = (
+            select(Product)
+            .where(*conditions)
+            .order_by(
+                Product.created_at.desc(),
+                Product.id.asc(),
+            )
+            .limit(limit)
+        )
+
+        result = await session.execute(statement)
+        products = list(result.scalars().all())
 
         return {
-            "total": result["total"],
+            "total": total,
             "items": [
                 serialize_product(product)
-                for product in result["items"]
+                for product in products
             ],
         }
-
 
 @mcp.tool()
 async def check_product_availability(
